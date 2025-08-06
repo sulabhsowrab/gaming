@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Games Page</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #121212;
+      color: #e0e0e0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 3rem;
+      color: #ffffff;
+      text-shadow: 0 0 10px #00ff99, 0 0 20px #00ff99;
+    }
+    canvas {
+      border: 2px solid #00ff99;
+      display: none;
+      background: #1a1a1a;
+      border-radius: 8px;
+    }
+    .game-container {
+      display: flex;
+      flex-direction: row;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 40px;
+      margin-top: 30px;
+      width: 100%;
+    }
+    .section {
+      text-align: center;
+      padding: 20px;
+      border: 1px solid #444;
+      border-radius: 15px;
+      width: 90%;
+      max-width: 600px;
+      background-color: #222;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+      transition: transform 0.2s;
+    }
+    .section:hover {
+        transform: translateY(-5px);
+    }
+    .highscore-board {
+      padding: 20px;
+      border: 1px solid #444;
+      border-radius: 15px;
+      background-color: #222;
+      width: 250px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    .start-screen,
+    .game-over-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+    }
+    .btn {
+      background: linear-gradient(45deg, #00ff99, #00ccff);
+      border: none;
+      padding: 12px 24px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: #111;
+      font-weight: bold;
+      border-radius: 8px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 15px #00ff99;
+    }
+    .score {
+      margin: 10px 0;
+      font-size: 1.2rem;
+      color: #00ff99;
+    }
+    input[type="text"] {
+      padding: 8px;
+      border-radius: 5px;
+      border: 1px solid #555;
+      background-color: #333;
+      color: #e0e0e0;
+      text-align: center;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Games Page</h1>
+  <div class="game-container">
+    <div class="section">
+      <h2>🎾 Block Breaker</h2>
+      <div id="bbStart" class="start-screen">
+        <p>Break all the bricks to advance through the levels!</p>
+        <button class="btn" onclick="startBlockBreaker()">Start Game</button>
+        <p class="score">
+          High Score: <span id="bbHighScore">0</span> by <span id="bbHighScorer">N/A</span>
+        </p>
+      </div>
+      <p id="bbCurrentScoreDisplay" class="score" style="display: none;">Score: <span id="bbCurrentScore">0</span></p>
+      <canvas id="blockBreaker" width="480" height="320"></canvas>
+      <div id="bbGameOver" class="game-over-screen" style="display:none;">
+        <p id="bbEndMessage">Game Over!</p>
+        <p class="score">Your Score: <span id="bbScore">0</span></p>
+        <input type="text" id="bbName" placeholder="Enter your name" />
+        <button class="btn" onclick="restartBlockBreaker()">Play Again</button>
+      </div>
+    </div>
+    <div class="highscore-board">
+      <h3>🏆 Block Breaker High Score</h3>
+      <p id="bbHighScoreDisplay" style="font-size: 1.5rem; color: #00ff99;">0</p>
+      <p>By: <span id="bbHighScoreName">N/A</span></p>
+    </div>
+
+    <div class="section">
+      <h2>🐍 Snake Game</h2>
+      <div id="snakeStart" class="start-screen">
+        <p>Use W-A-S-D to move the snake and eat the food.</p>
+        <button class="btn" onclick="startSnake()">Start Game</button>
+        <p class="score">
+          High Score: <span id="snakeHighScore">0</span> by <span id="snakeHighScorer">N/A</span>
+        </p>
+      </div>
+       <p id="snakeCurrentScoreDisplay" class="score" style="display: none;">Score: <span id="snakeCurrentScore">0</span></p>
+      <canvas id="snake" width="600" height="600"></canvas>
+      <div id="snakeGameOver" class="game-over-screen" style="display:none;">
+        <p>Game Over!</p>
+        <p class="score">Your Score: <span id="snakeScore">0</span></p>
+        <input type="text" id="snakeName" placeholder="Enter your name" />
+        <button class="btn" id="snakeRestartBtn">Play Again</button>
+      </div>
+    </div>
+    <div class="highscore-board">
+      <h3>🏆 Snake High Score</h3>
+      <p id="snakeHighScoreDisplay" style="font-size: 1.5rem; color: #00ff99;">0</p>
+      <p>By: <span id="snakeHighScoreName">N/A</span></p>
+    </div>
+  </div>
+
+  <script>
+    const bbCanvas = document.getElementById("blockBreaker");
+    const bbCtx = bbCanvas.getContext("2d");
+    let bbBallX, bbBallY, bbBallDX, bbBallDY;
+    let bbPaddleX;
+    const bbPaddleWidth = 80;
+    const bbPaddleHeight = 10;
+    const bbPaddleSpeed = 7;
+    const bbBallRadius = 8;
+    let bbRightPressed = false;
+    let bbLeftPressed = false;
+    let bbScore = 0;
+    let bbHighScore = 0;
+    let bbGameInterval;
+    let brickRowCount, brickColumnCount;
+    const brickWidth = 65;
+    const brickHeight = 20;
+    const brickPadding = 10;
+    const brickOffsetTop = 40;
+    let brickOffsetLeft;
+    let bricks = [];
+    let level = 1;
+    const maxLevel = 3;
+    const levelLayouts = [
+      [
+        [1, 1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1, 1],
+        [1, 1, 1, 1, 1, 1],
+      ],
+      [
+        [0, 0, 1, 1, 0, 0],
+        [0, 1, 1, 1, 1, 0],
+        [1, 1, 1, 1, 1, 1],
+      ],
+      [
+        [1, 1, 0, 0, 1, 1],
+        [1, 0, 1, 1, 0, 1],
+        [1, 1, 1, 1, 1, 1],
+      ]
+    ];
+    function setupBricks() {
+      const layout = levelLayouts[level - 1];
+      if (!layout) return;
+      brickRowCount = layout.length;
+      brickColumnCount = layout[0].length;
+      const totalBrickWidth = brickColumnCount * (brickWidth + brickPadding) - brickPadding;
+      brickOffsetLeft = (bbCanvas.width - totalBrickWidth) / 2;
+      bricks = [];
+      for (let c = 0; c < brickColumnCount; c++) {
+        bricks[c] = [];
+        for (let r = 0; r < brickRowCount; r++) {
+          if (layout[r][c] === 1) {
+            const brickX = c * (brickWidth + brickPadding) + brickOffsetLeft;
+            const brickY = r * (brickHeight + brickPadding) + brickOffsetTop;
+            bricks[c][r] = { x: brickX, y: brickY, status: 1 };
+          } else {
+            bricks[c][r] = { x: 0, y: 0, status: 0 };
+          }
+        }
+      }
+    }
+    function drawBricks() {
+      for (let c = 0; c < brickColumnCount; c++) {
+        for (let r = 0; r < brickRowCount; r++) {
+          if (bricks[c][r].status === 1) {
+            const brick = bricks[c][r];
+            bbCtx.beginPath();
+            bbCtx.rect(brick.x, brick.y, brickWidth, brickHeight);
+            const hue = 120 + level * 40 + r * 20;
+            bbCtx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+            bbCtx.fill();
+            bbCtx.closePath();
+          }
+        }
+      }
+    }
+    function collisionDetection() {
+      for (let c = 0; c < brickColumnCount; c++) {
+        for (let r = 0; r < brickRowCount; r++) {
+          const b = bricks[c][r];
+          if (b.status === 1) {
+            if (
+              bbBallX > b.x &&
+              bbBallX < b.x + brickWidth &&
+              bbBallY > b.y &&
+              bbBallY < b.y + brickHeight
+            ) {
+              bbBallDY = -bbBallDY;
+              b.status = 0;
+              bbScore++;
+              document.getElementById("bbCurrentScore").textContent = bbScore;
+              checkWin();
+            }
+          }
+        }
+      }
+    }
+    function checkWin() {
+      let bricksLeft = 0;
+      for (let c = 0; c < brickColumnCount; c++) {
+        for (let r = 0; r < brickRowCount; r++) {
+          if (bricks[c][r].status === 1) {
+            bricksLeft++;
+          }
+        }
+      }
+      if (bricksLeft === 0) {
+        level++;
+        if (level > maxLevel) {
+          clearInterval(bbGameInterval);
+          document.getElementById("bbCurrentScoreDisplay").style.display = "none";
+          document.getElementById("bbEndMessage").textContent = "You Win! Congratulations!";
+          document.getElementById("blockBreaker").style.display = "none";
+          document.getElementById("bbGameOver").style.display = "flex";
+          document.getElementById("bbScore").textContent = bbScore;
+        } else {
+          resetBallAndPaddle();
+          setupBricks();
+        }
+      }
+    }
+    function resetBallAndPaddle() {
+      bbBallX = bbCanvas.width / 2;
+      bbBallY = bbCanvas.height - 30;
+      const speedMultiplier = 1 + (level - 1) * 0.2;
+      bbBallDX = 2 * speedMultiplier;
+      bbBallDY = -2 * speedMultiplier;
+      bbPaddleX = (bbCanvas.width - bbPaddleWidth) / 2;
+    }
+    function drawBlockBreaker() {
+      bbCtx.clearRect(0, 0, bbCanvas.width, bbCanvas.height);
+      drawBricks();
+      bbCtx.beginPath();
+      bbCtx.arc(bbBallX, bbBallY, bbBallRadius, 0, Math.PI * 2);
+      bbCtx.fillStyle = "#00ff99";
+      bbCtx.fill();
+      bbCtx.closePath();
+      bbCtx.beginPath();
+      bbCtx.rect(bbPaddleX, bbCanvas.height - bbPaddleHeight, bbPaddleWidth, bbPaddleHeight);
+      bbCtx.fillStyle = "#00ccff";
+      bbCtx.fill();
+      bbCtx.closePath();
+      collisionDetection();
+      if (bbRightPressed && bbPaddleX < bbCanvas.width - bbPaddleWidth) {
+        bbPaddleX += bbPaddleSpeed;
+      } else if (bbLeftPressed && bbPaddleX > 0) {
+        bbPaddleX -= bbPaddleSpeed;
+      }
+      bbBallX += bbBallDX;
+      bbBallY += bbBallDY;
+      if (bbBallX + bbBallDX > bbCanvas.width - bbBallRadius || bbBallX + bbBallDX < bbBallRadius) {
+        bbBallDX = -bbBallDX;
+      }
+      if (bbBallY + bbBallDY < bbBallRadius) {
+        bbBallDY = -bbBallDY;
+      } else if (bbBallY + bbBallDY > bbCanvas.height - bbBallRadius) {
+        if (bbBallX > bbPaddleX && bbBallX < bbPaddleX + bbPaddleWidth) {
+          bbBallDY = -bbBallDY;
+        } else {
+          clearInterval(bbGameInterval);
+          document.getElementById("bbCurrentScoreDisplay").style.display = "none";
+          document.getElementById("bbEndMessage").textContent = "Game Over!";
+          document.getElementById("blockBreaker").style.display = "none";
+          document.getElementById("bbGameOver").style.display = "flex";
+          document.getElementById("bbScore").textContent = bbScore;
+        }
+      }
+    }
+    function startBlockBreaker() {
+      document.getElementById("bbStart").style.display = "none";
+      document.getElementById("bbGameOver").style.display = "none";
+      document.getElementById("blockBreaker").style.display = "block";
+      document.getElementById("bbCurrentScoreDisplay").style.display = "block";
+      level = 1;
+      bbScore = 0;
+      document.getElementById("bbCurrentScore").textContent = bbScore;
+      resetBallAndPaddle();
+      setupBricks();
+      clearInterval(bbGameInterval);
+      bbGameInterval = setInterval(drawBlockBreaker, 16);
+    }
+    function restartBlockBreaker() {
+      let name = document.getElementById("bbName").value.trim();
+      if (bbScore > bbHighScore && name.length > 0) {
+        bbHighScore = bbScore;
+        document.getElementById("bbHighScore").textContent = bbScore;
+        document.getElementById("bbHighScorer").textContent = name;
+        document.getElementById("bbHighScoreDisplay").textContent = bbScore;
+        document.getElementById("bbHighScoreName").textContent = name;
+      }
+      startBlockBreaker();
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") bbRightPressed = true;
+      else if (e.key === "ArrowLeft") bbLeftPressed = true;
+    });
+    document.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowRight") bbRightPressed = false;
+      else if (e.key === "ArrowLeft") bbLeftPressed = false;
+    });
+  </script>
+
+  <script>
+    let snakeCanvas = document.getElementById("snake");
+    let snakeCtx = snakeCanvas.getContext("2d");
+    let box = 20;
+    let snake = [];
+    let direction = null;
+    let nextDirection = null;
+    let food;
+    let score = 0;
+    let snakeHighScore = 0;
+    let snakeGame;
+
+    function placeFood() {
+      do {
+        food = {
+          x: Math.floor(Math.random() * (snakeCanvas.width / box)) * box,
+          y: Math.floor(Math.random() * (snakeCanvas.height / box)) * box,
+        };
+      } while (collision(food, snake));
+    }
+
+    function initSnake() {
+      let startX = Math.floor(snakeCanvas.width / (2 * box)) * box;
+      let startY = Math.floor(snakeCanvas.height / (2 * box)) * box;
+      snake = [{ x: startX, y: startY }];
+      direction = null;
+      nextDirection = null;
+      placeFood();
+      score = 0;
+    }
+
+    function drawSnakeGame() {
+      if (direction === null && nextDirection === null) {
+        snakeCtx.fillStyle = "#1a1a1a";
+        snakeCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+        snakeCtx.fillStyle = "lime";
+        snakeCtx.fillRect(snake[0].x, snake[0].y, box, box);
+        snakeCtx.fillStyle = "red";
+        snakeCtx.fillRect(food.x, food.y, box, box);
+        return;
+      }
+      
+      direction = nextDirection || direction;
+      snakeCtx.fillStyle = "#1a1a1a";
+      snakeCtx.fillRect(0, 0, snakeCanvas.width, snakeCanvas.height);
+
+      for (let i = 0; i < snake.length; i++) {
+        snakeCtx.fillStyle = i === 0 ? "lime" : "lightgreen";
+        snakeCtx.fillRect(snake[i].x, snake[i].y, box, box);
+      }
+
+      snakeCtx.fillStyle = "red";
+      snakeCtx.fillRect(food.x, food.y, box, box);
+
+      let headX = snake[0].x;
+      let headY = snake[0].y;
+
+      if (direction === "LEFT") headX -= box;
+      else if (direction === "UP") headY -= box;
+      else if (direction === "RIGHT") headX += box;
+      else if (direction === "DOWN") headY += box;
+
+      let newHead = { x: headX, y: headY };
+
+      if (
+        headX < 0 || headX >= snakeCanvas.width ||
+        headY < 0 || headY >= snakeCanvas.height ||
+        collision(newHead, snake)
+      ) {
+        clearInterval(snakeGame); // Stop the game loop immediately
+
+        // --- Crash Animation ---
+        // Make the snake's head red to show where the collision happened.
+        snakeCtx.fillStyle = 'red';
+        snakeCtx.fillRect(snake[0].x, snake[0].y, box, box);
+
+        // Wait a moment before showing the game over screen
+        setTimeout(() => {
+          document.getElementById("snakeCurrentScoreDisplay").style.display = "none";
+          document.getElementById("snakeScore").textContent = score;
+          document.getElementById("snake").style.display = "none";
+          document.getElementById("snakeGameOver").style.display = "flex";
+        }, 500); // 0.5 second delay
+        // --- End Animation ---
+        
+        return; // Exit the function to prevent further drawing
+      }
+      
+      if (headX === food.x && headY === food.y) {
+        score++;
+        document.getElementById("snakeCurrentScore").textContent = score;
+        placeFood();
+      } else {
+        snake.pop();
+      }
+
+      snake.unshift(newHead);
+    }
+
+    function collision(head, array) {
+      return array.some(segment => segment.x === head.x && segment.y === head.y);
+    }
+
+    function startSnake() {
+      document.getElementById("snakeStart").style.display = "none";
+      document.getElementById("snake").style.display = "block";
+      document.getElementById("snakeGameOver").style.display = "none";
+      document.getElementById("snakeCurrentScoreDisplay").style.display = "block";
+      initSnake();
+      document.getElementById("snakeCurrentScore").textContent = score;
+      clearInterval(snakeGame);
+      snakeGame = setInterval(drawSnakeGame, 120);
+    }
+
+    function restartSnake() {
+      let name = document.getElementById("snakeName").value.trim();
+      if (score > snakeHighScore && name.length > 0) {
+        snakeHighScore = score;
+        document.getElementById("snakeHighScore").textContent = score;
+        document.getElementById("snakeHighScorer").textContent = name;
+        document.getElementById("snakeHighScoreDisplay").textContent = score;
+        document.getElementById("snakeHighScoreName").textContent = name;
+      }
+      startSnake();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const key = e.key.toLowerCase();
+      if (!["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) return;
+      if (direction === null) {
+        if (key === "a" || key === "arrowleft") nextDirection = "LEFT";
+        else if (key === "w" || key === "arrowup") nextDirection = "UP";
+        else if (key === "d" || key === "arrowright") nextDirection = "RIGHT";
+        else if (key === "s" || key === "arrowdown") nextDirection = "DOWN";
+      } else {
+        if ((key === "a" || key === "arrowleft") && direction !== "RIGHT") nextDirection = "LEFT";
+        else if ((key === "w" || key === "arrowup") && direction !== "DOWN") nextDirection = "UP";
+        else if ((key === "d" || key === "arrowright") && direction !== "LEFT") nextDirection = "RIGHT";
+        else if ((key === "s" || key === "arrowdown") && direction !== "UP") nextDirection = "DOWN";
+      }
+    });
+
+    document.getElementById("snakeName").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        document.getElementById("snakeRestartBtn").click();
+      }
+    });
+    
+    document.getElementById("bbName").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        restartBlockBreaker();
+      }
+    });
+
+    document.getElementById("snakeRestartBtn").addEventListener("click", restartSnake);
+  </script>
+</body>
+</html>
